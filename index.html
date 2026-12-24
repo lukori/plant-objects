@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Plant objects</title>
+<meta name="claude:search" content="Interactive 3D scene of objects for houseplants: a yellow spiral slide around a trunk, a blue three-ball bridge joining two pots, and two pink horns. Orbit and zoom around a sunlit table, let the plant speak with ripples and an endless ambient score, grow roots through the bridge, send a ladybug down the slide, and switch between garden, sky and white studio.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,500;9..40,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#4d6a2a;font:500 15px/1.3 "DM Sans",system-ui,sans-serif;color:#1d1c18}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:0}
+canvas:active{cursor:grabbing}
+button{font:inherit;color:inherit;border:0;background:none;min-height:44px;padding:0 18px;border-radius:22px;cursor:pointer;white-space:nowrap}
+button:focus-visible,canvas:focus-visible{outline:3px solid #1d1c18;outline-offset:2px}
+.bar{position:fixed;display:flex;gap:6px;background:#fffffff0;padding:5px;border-radius:28px;box-shadow:0 2px 14px #0003}
+#acts{left:50%;bottom:20px;transform:translateX(-50%);max-width:calc(100% - 24px)}
+#acts button:hover{background:#0000000d}
+#acts button.on{background:#ee3f74;color:#fff}#acts #roots.on{background:#0068c4}#acts #ride.on{background:#ffc200;color:#1d1c18}
+#sets{right:20px;top:20px}
+#sets button{padding:0 15px;min-height:44px}#sets button[aria-pressed=true]{background:#1d1c18;color:#fff}
+#more{left:20px;top:20px}#more button{padding:0 15px}
+#load{position:fixed;inset:0;display:grid;place-content:center;gap:12px;text-align:center;background:#4d6a2a;color:#fff;transition:opacity .6s;font-size:17px}
+#load i{display:block;width:220px;height:6px;border-radius:3px;background:#ffffff40;overflow:hidden}
+#load b{display:block;height:100%;width:0;background:#fff}
+#load.done{opacity:0;pointer-events:none}
+@media(max-width:640px){#acts{flex-direction:column;left:12px;right:12px;bottom:12px;transform:none;max-width:none;border-radius:27px;gap:2px}#sets{right:12px;top:12px}#sets{left:12px}#sets button{flex:1}#more{left:12px;top:74px}#more button{padding:0 14px}}
+</style></head><body>
+<canvas id="c" tabindex="0" aria-label="3D scene of two potted plants with a slide, a bridge and two horns. Drag to turn, scroll or pinch to zoom."></canvas>
+<div class="bar" id="more"><button id="whole">Whole scene</button><button id="snd" aria-pressed="true">Sound on</button></div>
+<div class="bar" id="sets" role="group" aria-label="Setting"><button data-s="garden" aria-pressed="true">Garden</button><button data-s="sky" aria-pressed="false">Sky</button><button data-s="white" aria-pressed="false">White</button></div>
+<div class="bar" id="acts"><button id="speak" aria-pressed="false">Let the plant speak</button><button id="roots">Grow the roots</button><button id="ride">Send the ladybug down</button></div>
+<div id="load" role="status"><span>Setting the table</span><i><b></b></i></div>
+<script src="shaders.js"></script><script src="marva.js"></script><script src="viewer.js"></script>
+</body></html>
