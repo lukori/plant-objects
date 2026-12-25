@@ -72,12 +72,13 @@ void main(){
 const VS_FLOOR = `#version 300 es
 precision highp float; precision highp int; layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; uniform mat4 uVP; out vec3 vP,vN; void main(){ vP=aP; vN=aN; gl_Position=uVP*vec4(aP,1.); }`;
 const FS_FLOOR = COMMON + `
+const float WHITE_SHADOW = .65;   // strength of the shadows on the white surface: 1 as Blender made them, 0 none
 in vec3 vP,vN; uniform sampler2D uWood,uLA,uLB; uniform vec4 uRect; uniform float uFM; out vec4 o;
 void main(){ vec2 q=(vP.xy-uRect.xy)/(uRect.zw-uRect.xy); vec3 V=normalize(uEye-vP); bool top=vN.z>.5;
   vec3 w=lin(texture(uWood,vec2(q.x,1.-q.y)).rgb); vec3 l=texture(uLA,vec2(q.x,1.-q.y)).rgb; l=l*l*uFM; if(!top) l=vec3(.9,.85,.75)*(vN.y<-.5?1.:.45);
   float g=dot(w,vec3(.33)), gap=smoothstep(.004,.03,g); w=max(w,vec3(.018,.011,.006));  vec3 N=vN; float lum=dot(l,vec3(.3,.5,.2)); float sun=smoothstep(.45,.85,lum/(LIT*.669+AMB));
   vec3 c=w*l+(top?spec(N,V,mix(.62,.46,smoothstep(.05,.3,g)),.04,clamp(lum/(AMB*1.1),0.,1.),sun)*gap:vec3(0));
-  vec3 t=view(c); float s=texture(uLB,vec2(q.x,1.-q.y)).r; s*=s; vec2 e=min(q,1.-q)*vec2(12.3,9.2); float ed=smoothstep(0.,1.3,min(e.x,e.y)); s=mix(1.,pow(s,.8),ed);
+  vec3 t=view(c); float s=texture(uLB,vec2(q.x,1.-q.y)).r; s*=s; vec2 e=min(q,1.-q)*vec2(12.3,9.2); float ed=smoothstep(0.,1.3,min(e.x,e.y)); s=mix(1.,pow(s,.8),ed*WHITE_SHADOW);
   if(top) o=vec4(mix(t,vec3(s),uStudio),1.); else { if(uStudio>.5) discard; o=vec4(t,1.); } }`;
 const VS_BACK = `#version 300 es
 precision highp float; precision highp int; out vec2 vQ; void main(){ vQ=vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.; gl_Position=vec4(vQ,.99999,1.); }`;
