@@ -34,31 +34,6 @@ function decode(b,J){ const n=J.verts; let o=0; const c8=()=>{ const r=b.subarra
   const m=J.tris*3, ix=new Uint32Array(m), p0=b.subarray(o,o+m),p1=b.subarray(o+m,o+2*m),p2=b.subarray(o+2*m,o+3*m); o+=3*m; let a=0; for(let i=0;i<m;i++){ const z=p0[i]|p1[i]<<8|p2[i]<<16; a+=z&1?-(z+1)/2:z/2; ix[i]=a; }
   const bug=new Float32Array(b.slice(o,o+J.bugVerts*40).buffer); o+=J.bugVerts*40; const bi=new Uint16Array(b.slice(o,o+J.bugTris*6).buffer); return {pos,nor,uv,la,lb,ix,bug,bi}; }
 
-// ---- the slide leans on the trunk ----
-// The shapes hold it upright. It tips about its foot, 4.3 degrees, until its top edge touches; the ladybird's path goes along. angle 0 is upright.
-const LEAN={angle:.0755,axis:[.6945,-.7195,0],foot:[.26,-.2,.93]};
-function lean(G,J){ const {angle,axis,foot}=LEAN,c=Math.cos(angle),n=Math.sin(angle); if(!angle) return;
-  const turn=d=>{ const k=dot(d,axis)*(1-c),x=cross(axis,d); return d.map((v,i)=>v*c+x[i]*n+axis[i]*k); }, move=p=>add(turn(sub(p,foot)),foot);
-  const s=J.parts.find(p=>p.name==='Slide'), N=new Int8Array(G.nor.buffer,G.nor.byteOffset,G.nor.length);
-  for(const i of new Set(G.ix.subarray(s.start,s.start+s.count))){ const o=i*4; move([0,1,2].map(k=>J.lo[k]+G.pos[o+k]/65535*J.size)).forEach((v,k)=>G.pos[o+k]=Math.round((v-J.lo[k])/J.size*65535)); turn([N[o],N[o+1],N[o+2]]).forEach((v,k)=>N[o+k]=clamp(Math.round(v),-127,127)); }
-  J.path=J.path.map(move); }
-
-// ---- the fern keeps out of the horn ----
-// Fronds that ran into the horn, as [frond, degrees round, degrees up]; each turns about its own foot. Frond n is 240 points of stem and 1386 of leaf.
-const COMB=[[0,9,0],[2,0,3],[5,0,6],[10,0,15],[13,0,6],[15,0,12],[18,0,6],[21,3,0],[23,0,15],[26,0,9],[28,0,15],[31,3,9],[34,6,0],[36,3,3],[39,0,6],[42,0,15],[44,0,3],[47,0,12],[52,0,3],[57,3,12],[60,0,9],[62,-3,0]];
-function comb(G,J){ const N=new Int8Array(G.nor.buffer,G.nor.byteOffset,G.nor.length), first=n=>{ const p=J.parts.find(p=>p.name===n); let a=1e9; for(let i=p.start;i<p.start+p.count;i++) a=Math.min(a,G.ix[i]); return a; }, L=first('Fern_leaves'), T=first('Fern_stems');
-  const get=i=>[0,1,2].map(k=>J.lo[k]+G.pos[i*4+k]/65535*J.size), mean=a=>{ const o=[0,0,0]; for(let i=a;i<a+6;i++) get(i).forEach((v,k)=>o[k]+=v/6); return o; };
-  const rot=(d,a,x)=>{ const c=Math.cos(a),k=dot(d,x)*(1-c),q=cross(x,d); return d.map((v,i)=>v*c+q[i]*Math.sin(a)+x[i]*k); }, R=Math.PI/180;
-  for(const [f,yaw,lift] of COMB){ const t=T+f*240,l=L+f*1386,b=mean(t),d=sub(mean(t+234),b),ax=norm(cross([d[0],d[1],0],[0,0,1])),turn=v=>rot(rot(v,lift*R,ax),yaw*R,[0,0,1]);
-    for(const [s,n] of [[t,240],[l,1386]]) for(let i=s;i<s+n;i++){ const o=i*4; add(turn(sub(get(i),b)),b).forEach((v,k)=>G.pos[o+k]=Math.round((v-J.lo[k])/J.size*65535)); turn([N[o],N[o+1],N[o+2]]).forEach((v,k)=>N[o+k]=clamp(Math.round(v),-127,127)); } }
-  // light: what was dark only because the leaves were in the horn
-  const M=[-2.518,-.32,1.717], UP=[Math.sin(.1396),0,Math.cos(.1396)], moved=new Set(COMB.map(c=>c[0])), un=v=>[v&1023,v>>>10&1023,v>>>20&1023], pk=c=>(c[0]|c[1]<<10|c[2]<<20)>>>0, med=a=>a.sort((x,y)=>x-y)[a.length>>1];
-  const floor=(A,i,m,f)=>{ const c=un(A[i]); A[i]=pk(c.map((v,k)=>{ const g=m[k]*f; return Math.round(v>=g*1.25?v:g+(v/(g*1.25))**2*g*.25); })); };
-  const h=J.parts.find(p=>p.name==='Horn'), hs=[...new Set(G.ix.subarray(h.start,h.start+h.count))].filter(i=>{ const d=sub(get(i),M); return dot(d,UP)>-.2&&N[i*4+2]>20; });
-  for(const [A,fh,ff] of [[G.la,.55,.55],[G.lb,.86,.62]]){ const mh=[0,1,2].map(k=>med(hs.map(i=>un(A[i])[k]))); for(const i of hs) floor(A,i,mh,fh);
-    const all=[]; for(let i=L;i<L+88704;i+=7) all.push(un(A[i])); const ml=[0,1,2].map(k=>med(all.map(c=>c[k])));
-    for(let i=L;i<L+88704;i++){ const near=1-clamp((Math.hypot(...sub(get(i),M))-.45)/.4,0,1), w=moved.has((i-L)/1386|0)?1:near; if(w>0) floor(A,i,ml,ff*w+1e-3); } } }
-
 // ---- roots and soil inside the bridge ----
 const BR={c:[-1.55,0,.52],half:.89};
 const inner=x=>{ x=Math.abs(x); let r=.025; for(const c of [0,.3692]){ const d=x-c; if(Math.abs(d)<.2) r=Math.max(r,Math.sqrt(.206*.206-d*d)); } // three balls
@@ -104,7 +79,7 @@ let studio=0,studioTo=0,back=0,backTo=0; const choose=s=>{ studioTo=s==='white'?
 document.querySelectorAll('#sets button').forEach(b=>b.onclick=()=>choose(b.dataset.s));
 
 async function start(){
-  const J=await (await fetch('scene.json')).json(); const png=await bytes('shapes.png',J.bytes,p=>bar.style.width=p*82+'%'); const G=decode(await unpack(png,J.rows),J); lean(G,J); comb(G,J); bar.style.width='86%';
+  const J=await (await fetch('scene.json')).json(); const png=await bytes('shapes.png',J.bytes,p=>bar.style.width=p*82+'%'); const G=decode(await unpack(png,J.rows),J); bar.style.width='86%';
   const small=Math.min(innerWidth,innerHeight)<600; const sunPic=new Image(); sunPic.src='light_sun.png'; await sunPic.decode(); const [envA,envB,picA,picB,wood,la,lb]=await Promise.all([tex('env_garden.png',{mips:1,wrap:1}),tex('env_sky.png',{mips:1,wrap:1}),tex('back_garden.jpg',{wrap:1}),tex('back_sky.jpg',{wrap:1}),tex('wood.jpg',{mips:1,max:small?2048:4096}),tex('light_sun.png'),tex('light_studio.png')]); bar.style.width='97%';
   const pm=prog(VS_MAIN,FS_MAIN),pf=prog(VS_FLOOR,FS_FLOOR),pb=prog(VS_BACK,FS_BACK),pl=prog(VS_LIVE,FS_LIVE),pr=prog(VS_RING,FS_RING),ps=prog(VS_LIVE,FS_SHADE);
   const main=vao([[0,G.pos,4,gl.UNSIGNED_SHORT,true],[1,G.nor,4,gl.BYTE,true],[2,G.uv,2,gl.UNSIGNED_SHORT,true],[3,G.la,4,gl.UNSIGNED_INT_2_10_10_10_REV,true],[4,G.lb,4,gl.UNSIGNED_INT_2_10_10_10_REV,true]],G.ix);
