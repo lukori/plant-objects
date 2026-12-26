@@ -67,7 +67,11 @@ void main(){
   float lum=dot(L,vec3(.3,.5,.2)), rel=clamp(1.+.95*(dot(N,S)-dot(G,S)),.35,1.8);
   float full=mix(LIT*max(dot(G,S1),0.)+AMB,1.1,uStudio); float occ=clamp(lum/mix(AMB*1.1,.62,uStudio),0.,1.); float sun=smoothstep(.45,.85,lum/full);
   vec3 c=a*L*rel+spec(N,V,r,f0,occ,sun);
-  o=vec4(view(c),uAlpha); if(uAlpha<1.){ float e=pow(1.-max(dot(G,V),0.),2.2); o.a=mix(uAlpha,1.,e*.75*(1.-uAlpha)); }
+  o=vec4(view(c),uAlpha);
+  if(uMat==1){ // the film look washes yellow out, so the slide picks its yellow by how lit it is: shade, body, bright
+    float s=dot(view(vec3(.42)*L*rel),vec3(.3,.6,.1)); vec3 y=s<.55?mix(vec3(.42,.24,0.),vec3(.93,.68,0.),smoothstep(.12,.55,s)):mix(vec3(.93,.68,0.),vec3(1.,.85,.06),smoothstep(.55,.9,s));
+    o.rgb=1.-(1.-y)*(1.-.7*view(spec(N,V,.22,f0,occ,sun))); }
+  if(uAlpha<1.){ float e=pow(1.-max(dot(G,V),0.),2.2); o.a=mix(uAlpha,1.,e*.75*(1.-uAlpha)); }
 }`;
 const VS_FLOOR = `#version 300 es
 precision highp float; precision highp int; layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; uniform mat4 uVP; out vec3 vP,vN; void main(){ vP=aP; vN=aN; gl_Position=uVP*vec4(aP,1.); }`;
